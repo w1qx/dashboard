@@ -1,8 +1,8 @@
 import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
 import api from '@/services/api';
-import type { User, TokenResponse } from '@/types/api';
+import type { User, UserCreate, TokenResponse } from '@/types/api';
 
-/** Decode a JWT payload (no verification — just reads the JSON body). */
 function decodeJwtPayload(token: string): Record<string, unknown> | null {
     try {
         const base64 = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
@@ -17,55 +17,67 @@ interface AuthState {
     isLoading: boolean;
     error: string | null;
     login: (username: string, password: string) => Promise<void>;
+    register: (data: UserCreate) => Promise<User>;
     logout: () => void;
     setTokens: (access: string, refresh: string) => void;
     fetchUser: () => Promise<void>;
 }
 
-export const useAuthStore = create<AuthState>((set, get) => ({
-    user: null,
-    token: null,
-    refreshToken: null,
-    isLoading: false,
-    error: null,
+export const useAuthStore = create<AuthState>()(
+    persist(
+        (set, get) => ({
+            user: null,
+            token: null,
+            refreshToken: null,
+            isLoading: false,
+            error: null,
 
-    login: async (username, password) => {
-        set({ isLoading: true, error: null });
-        try {
-            const { data } = await api.post<TokenResponse>('/auth/login', { username, password });
-            set({ token: data.access_token, refreshToken: data.refresh_token, isLoading: false });
+            login: async (username, password) => {
+                set({ isLoading: true, error: null });
+                try {
+                    const { data } = await api.post<TokenResponse>('/auth/login', { username, password });
+                    set({ token: data.access_token, refreshToken: data.refresh_token, isLoading: false });
 
-            // Immediately extract user info from JWT so role is available right away
-            const payload = decodeJwtPayload(data.access_token);
-            if (payload) {
-                set({
-                    user: {
-                        id: payload.sub as string,
-                        username,
-                        role: (payload.role as 'admin' | 'operator') || 'operator',
-                        email: '',
-                        is_active: true,
-                        created_at: new Date().toISOString(),
-                    },
-                });
-            }
+                    const payload = decodeJwtPayload(data.access_token);
+                    if (payload) {
+                        set({
+                            user: {
+                                id: payload.sub as string,
+                                username,
+                                role: (payload.role as 'admin' | 'operator') || 'operator',
+                                email: '',
+                                is_active: true,
+                                created_at: new Date().toISOString(),
+                            },
+                        });
+                    }
 
-            // Then fetch full user profile in the background
-            await get().fetchUser();
-        } catch (e: any) {
-            set({ isLoading: false, error: e.response?.data?.detail || 'Login failed' });
-            throw e;
+                    await get().fetchUser();
+                } catch (e: any) {
+                    set({ isLoading: false, error: e.response?.data?.detail || 'Login failed' });
+                    throw e;
+                }
+            },
+
+            register: async (data) => {
+                const { data: user } = await api.post<User>('/auth/register', data);
+                return user;
+            },
+
+            logout: () => { set({ user: null, token: null, refreshToken: null }); },
+
+            setTokens: (access, refresh) => { set({ token: access, refreshToken: refresh }); },
+
+            fetchUser: async () => {
+                try {
+                    const { data } = await api.get<User>('/auth/me');
+                    set({ user: data });
+                } catch { }
+            },
+        }),
+        {
+            name: 'aqab-auth',
+            partialize: (s) => ({ token: s.token, refreshToken: s.refreshToken, user: s.user }),
         }
-    },
-
-    logout: () => { set({ user: null, token: null, refreshToken: null }); },
-
-    setTokens: (access, refresh) => { set({ token: access, refreshToken: refresh }); },
-
-    fetchUser: async () => {
-        try {
-            const { data } = await api.get<User>('/auth/me');
-            set({ user: data });
-        } catch { /* /me may not exist — JWT decode fallback already set user */ }
-    },
-}));
+    )
+);

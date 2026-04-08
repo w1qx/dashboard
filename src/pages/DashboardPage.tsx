@@ -7,17 +7,17 @@ import { Radar, Target, AlertTriangle, Battery, TrendingUp } from 'lucide-react'
 
 const COLORS = ['#FF6B9E', '#FF8D7B', '#FFD166', '#06D6A0', '#118AB2'];
 
-function StatCard({ label, value, icon: Icon, color }: { label: string; value: string | number; icon: any; color: string }) {
+function StatCard({ label, value, icon: Icon, color, accent }: { label: string; value: string | number; icon: any; color: string; accent: string }) {
     return (
-        <div className="card-glass group hover:border-white/80 transition-all duration-300">
-            <div className="flex items-center justify-between mb-4">
-                <div className={`w-10 h-10 rounded-2xl flex items-center justify-center shadow-sm ${color}`}>
+        <div className={`card group hover:shadow-lg transition-all duration-300 border-t-2 ${accent}`}>
+            <div className="flex items-center justify-between mb-5">
+                <div className={`w-11 h-11 rounded-2xl flex items-center justify-center shadow-sm ${color}`}>
                     <Icon className="w-5 h-5" strokeWidth={2} />
                 </div>
-                <TrendingUp className="w-4 h-4 text-slate-300 group-hover:text-amber-500 transition-colors" strokeWidth={2} />
+                <TrendingUp className="w-4 h-4 text-slate-200 group-hover:text-emerald-500 transition-colors duration-300" strokeWidth={2} />
             </div>
-            <div className="text-3xl font-black text-slate-800 tracking-tight">{value}</div>
-            <div className="text-xs text-slate-500 mt-1 uppercase tracking-widest font-bold">{label}</div>
+            <div className="text-[32px] font-black text-slate-800 tracking-tight leading-none">{value}</div>
+            <div className="text-[10px] text-slate-400 mt-2 uppercase tracking-[0.12em] font-bold">{label}</div>
         </div>
     );
 }
@@ -70,11 +70,11 @@ export default function DashboardPage() {
             </div>
 
             {/* Stats */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                <StatCard icon={Radar} label={t('dashboard.active_drones')} value={stats?.active_drones ?? '—'} color="bg-blue-100 text-blue-600" />
-                <StatCard icon={Target} label={t('dashboard.active_missions')} value={stats?.active_missions ?? '—'} color="bg-emerald-100 text-emerald-600" />
-                <StatCard icon={AlertTriangle} label={t('dashboard.total_alerts')} value={stats?.total_alerts ?? '—'} color="bg-emerald-100 text-emerald-600" />
-                <StatCard icon={Battery} label={t('dashboard.avg_battery')} value={stats?.avg_battery ? `${stats.avg_battery}%` : '—'} color="bg-amber-100 text-amber-600" />
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                <StatCard icon={Radar} label={t('dashboard.active_drones')} value={stats?.active_drones ?? '—'} color="bg-blue-100 text-blue-600" accent="border-blue-400" />
+                <StatCard icon={Target} label={t('dashboard.active_missions')} value={stats?.active_missions ?? '—'} color="bg-emerald-100 text-emerald-600" accent="border-emerald-400" />
+                <StatCard icon={AlertTriangle} label={t('dashboard.total_alerts')} value={stats?.total_alerts ?? '—'} color="bg-rose-100 text-rose-600" accent="border-rose-400" />
+                <StatCard icon={Battery} label={t('dashboard.avg_battery')} value={stats?.avg_battery ? `${stats.avg_battery}%` : '—'} color="bg-amber-100 text-amber-600" accent="border-amber-400" />
             </div>
 
             {/* Charts */}
