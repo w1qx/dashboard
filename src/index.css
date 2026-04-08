@@ -1,0 +1,164 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    /* Bryzos-style background gradient: Warm ivory to soft lavender/blue */
+    background: linear-gradient(135deg, #FFF3F0 0%, #F5F0F6 40%, #E6E9FC 100%);
+    background-attachment: fixed;
+    @apply text-slate-800 antialiased min-h-screen;
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+  }
+
+  ::selection {
+    @apply bg-emerald-500/20 text-emerald-900;
+  }
+}
+
+@layer components {
+
+  /* ── Buttons ── */
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 font-bold text-[11px] uppercase tracking-wider transition-all duration-300 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-white shadow-sm;
+    border-radius: 9999px !important;
+  }
+
+  .btn-primary {
+    /* Solid Green Button */
+    background: #06D6A0;
+    @apply btn text-white hover:brightness-110 active:scale-95 shadow-[#06D6A0]/40 shadow-lg border border-white/20;
+  }
+
+  .btn-danger {
+    @apply btn bg-red-500 text-white hover:bg-red-400 focus:ring-red-500 shadow-red-500/20;
+  }
+
+  .btn-ghost {
+    @apply btn bg-transparent text-slate-500 hover:bg-white/40 hover:text-slate-800 shadow-none;
+  }
+
+  .btn-outline {
+    /* Bryzos subtle pill buttons */
+    @apply btn bg-white/50 border border-white/60 text-slate-500 hover:bg-white/80 hover:text-slate-800 backdrop-blur-md shadow-sm;
+  }
+
+  /* ── Cards (Glassmorphism) ── */
+  .card {
+    /* Standard Bryzos frosted card */
+    @apply bg-white/40 backdrop-blur-2xl border border-white/60 rounded-[28px] p-6 shadow-glass transition-all duration-300 overflow-hidden relative;
+  }
+
+  .card-glass {
+    /* Deeper frost for prominent components */
+    @apply bg-white/60 backdrop-blur-3xl border border-white/80 rounded-[32px] p-8 shadow-glass-deep;
+  }
+
+  /* ── Inputs ── */
+  .input {
+    @apply w-full rounded-2xl border border-white/60 bg-white/50 backdrop-blur-md px-5 py-3 text-[13px] text-slate-700 placeholder-slate-400 focus:border-purple-400/50 focus:bg-white/80 focus:ring-4 focus:ring-purple-400/10 focus:outline-none transition-all duration-300 shadow-sm hover:bg-white/60;
+  }
+
+  /* ── Badges ── */
+  .badge {
+    @apply inline-flex items-center justify-center gap-1 rounded-full px-3 py-1 text-[10px] font-bold uppercase tracking-widest shadow-sm;
+  }
+
+  /* Matching the neon bright colors from Bryzos UI */
+  .badge-critical {
+    @apply badge bg-[#FF4949] text-white;
+  }
+
+  .badge-high {
+    @apply badge bg-[#FF8A4C] text-white;
+  }
+
+  .badge-medium {
+    @apply badge bg-[#FFD166] text-slate-800;
+  }
+
+  .badge-low {
+    @apply badge bg-[#06D6A0] text-white;
+  }
+
+  .badge-operational {
+    @apply badge bg-[#118AB2] text-white;
+  }
+
+  .badge-online {
+    /* The neon lime green "PAID" color */
+    @apply badge bg-[#CCFF00] text-slate-800 shadow-neon-online;
+  }
+
+  .badge-offline {
+    @apply badge bg-slate-200 text-slate-500;
+  }
+
+  /* ── Table ── */
+  .table-header {
+    @apply text-[10px] text-slate-400 uppercase tracking-widest font-bold border-b border-black/5 pb-4;
+  }
+}
+
+/* ── Leaflet Bright Theme ── */
+.leaflet-container {
+  background: #E6E9FC !important;
+  border-radius: 24px;
+}
+
+.leaflet-control-zoom a {
+  background: rgba(255, 255, 255, 0.8) !important;
+  color: #475569 !important;
+  border: 1px solid rgba(255, 255, 255, 0.9) !important;
+  backdrop-filter: blur(10px);
+}
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.1);
+  border-radius: 100px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 0, 0, 0.2);
+}
+
+/* ── Animations ── */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-in {
+  animation: fadeIn .4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-slide-up {
+  animation: slideUp .5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
