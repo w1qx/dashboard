@@ -5,7 +5,6 @@ import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
 import { alertWS } from '@/services/websocket';
 import { useAlertStore } from '@/store/alertStore';
-import { useAuthStore } from '@/store/authStore';
 import api from '@/services/api';
 import { severityColor, timeAgo } from '@/utils/format';
 import { Battery, Gauge, Compass, Mountain, MapPin, Radio, Wifi, WifiOff, Video } from 'lucide-react';
@@ -47,25 +46,33 @@ export default function LiveMonitorPage() {
     const [drones, setDrones] = useState<{ id: string; name: string }[]>([]);
     const [selectedDrone, setSelectedDrone] = useState<string>('');
     const [videoFrame, setVideoFrame] = useState<string | null>(null);
-    const token = useAuthStore((s) => s.token);
 
     useEffect(() => {
-        api.get('/drones').then(res => {
-            setDrones(res.data);
-            if (res.data.length > 0) setSelectedDrone(res.data[0].id);
+        api.get<{ items: { id: string; name: string }[] } | { id: string; name: string }[]>('/drones').then(res => {
+            const list = Array.isArray(res.data) ? res.data : (res.data.items ?? []);
+            setDrones(list);
+            if (list.length > 0) setSelectedDrone(list[0].id);
         }).catch(() => { });
     }, []);
 
-    // Video WebSocket — connect to backend, not dev server
+    // Video WebSocket — routed through the same origin as the app so the
+    // better-auth session cookie is attached on upgrade. No token query
+    // param: auth is cookie-only for viewer role.
     useEffect(() => {
-        if (!selectedDrone || !token) return;
+        if (!selectedDrone) return;
         setVideoFrame(null);
-        const wsUrl = `ws://localhost:8001/ws/video?role=viewer&drone_id=${selectedDrone}&token=${token}`;
+        const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const wsUrl = `${proto}//${location.host}/ws/video?role=viewer&drone_id=${selectedDrone}`;
         const ws = new WebSocket(wsUrl);
-        ws.onmessage = (e) => { if (e.data !== 'pong') setVideoFrame(e.data); };
+        ws.onmessage = (e) => {
+            // The server sends a `{ type: 'hello' }` JSON on connect — ignore.
+            if (e.data === 'pong') return;
+            if (typeof e.data === 'string' && e.data.startsWith('{')) return;
+            setVideoFrame(e.data);
+        };
         const ping = setInterval(() => { if (ws.readyState === WebSocket.OPEN) ws.send('ping'); }, 10000);
         return () => { clearInterval(ping); ws.close(); };
-    }, [selectedDrone, token]);
+    }, [selectedDrone]);
 
     useEffect(() => {
         alertWS.onStatusChange = setWsStatus;

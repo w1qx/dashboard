@@ -1,83 +1,96 @@
+// Thin wrapper around better-auth's Email OTP flow.
+//
+// Session state lives in the browser cookie; this store caches the user
+// object for rendering (name, email, role) and exposes action methods
+// that call the better-auth client under the hood. We persist only the
+// `user` object in localStorage so a refresh doesn't flash the login
+// screen while `fetchSession` revalidates.
+
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import api from '@/services/api';
-import type { User, UserCreate, TokenResponse } from '@/types/api';
-
-function decodeJwtPayload(token: string): Record<string, unknown> | null {
-    try {
-        const base64 = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
-        return JSON.parse(atob(base64));
-    } catch { return null; }
-}
+import { authClient } from '@/services/authClient';
+import type { User } from '@/types/api';
 
 interface AuthState {
     user: User | null;
-    token: string | null;
-    refreshToken: string | null;
     isLoading: boolean;
     error: string | null;
-    login: (username: string, password: string) => Promise<void>;
-    register: (data: UserCreate) => Promise<User>;
-    logout: () => void;
-    setTokens: (access: string, refresh: string) => void;
-    fetchUser: () => Promise<void>;
+    sendOtp: (email: string) => Promise<void>;
+    verifyOtp: (email: string, otp: string) => Promise<void>;
+    logout: () => Promise<void>;
+    fetchSession: () => Promise<void>;
+    clear: () => void;
+}
+
+// Map better-auth's native user shape onto the User interface the rest of
+// the app expects. The FastAPI backend exposed `username`/`role`/etc. —
+// better-auth only gives us email/name, so we synthesise sensible defaults.
+function mapUser(raw: { id: string; email: string; name?: string | null; image?: string | null } | null): User | null {
+    if (!raw) return null;
+    return {
+        id: raw.id,
+        username: raw.name ?? raw.email.split('@')[0],
+        email: raw.email,
+        role: 'operator',
+        is_active: true,
+        created_at: new Date().toISOString(),
+    };
 }
 
 export const useAuthStore = create<AuthState>()(
     persist(
-        (set, get) => ({
+        (set) => ({
             user: null,
-            token: null,
-            refreshToken: null,
             isLoading: false,
             error: null,
 
-            login: async (username, password) => {
+            sendOtp: async (email) => {
                 set({ isLoading: true, error: null });
                 try {
-                    const { data } = await api.post<TokenResponse>('/auth/login', { username, password });
-                    set({ token: data.access_token, refreshToken: data.refresh_token, isLoading: false });
-
-                    const payload = decodeJwtPayload(data.access_token);
-                    if (payload) {
-                        set({
-                            user: {
-                                id: payload.sub as string,
-                                username,
-                                role: (payload.role as 'admin' | 'operator') || 'operator',
-                                email: '',
-                                is_active: true,
-                                created_at: new Date().toISOString(),
-                            },
-                        });
-                    }
-
-                    await get().fetchUser();
+                    const { error } = await authClient.emailOtp.sendVerificationOtp({
+                        email,
+                        type: 'sign-in',
+                    });
+                    if (error) throw new Error(error.message || 'Failed to send code');
+                    set({ isLoading: false });
                 } catch (e: any) {
-                    set({ isLoading: false, error: e.response?.data?.detail || 'Login failed' });
+                    set({ isLoading: false, error: e.message || 'Failed to send code' });
                     throw e;
                 }
             },
 
-            register: async (data) => {
-                const { data: user } = await api.post<User>('/auth/register', data);
-                return user;
-            },
-
-            logout: () => { set({ user: null, token: null, refreshToken: null }); },
-
-            setTokens: (access, refresh) => { set({ token: access, refreshToken: refresh }); },
-
-            fetchUser: async () => {
+            verifyOtp: async (email, otp) => {
+                set({ isLoading: true, error: null });
                 try {
-                    const { data } = await api.get<User>('/auth/me');
-                    set({ user: data });
-                } catch { }
+                    const { data, error } = await authClient.signIn.emailOtp({ email, otp });
+                    if (error) throw new Error(error.message || 'Invalid code');
+                    set({ user: mapUser(data?.user ?? null), isLoading: false });
+                } catch (e: any) {
+                    set({ isLoading: false, error: e.message || 'Invalid code' });
+                    throw e;
+                }
             },
+
+            logout: async () => {
+                try { await authClient.signOut(); } catch { /* ignore */ }
+                set({ user: null });
+            },
+
+            fetchSession: async () => {
+                try {
+                    const { data } = await authClient.getSession();
+                    set({ user: mapUser(data?.user ?? null) });
+                } catch {
+                    set({ user: null });
+                }
+            },
+
+            // Synchronous bail-out used by api.ts on 401.
+            clear: () => set({ user: null }),
         }),
         {
             name: 'aqab-auth',
-            partialize: (s) => ({ token: s.token, refreshToken: s.refreshToken, user: s.user }),
-        }
-    )
+            partialize: (s) => ({ user: s.user }),
+        },
+    ),
 );

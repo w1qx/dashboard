@@ -19,8 +19,11 @@ export const useDroneStore = create<DroneState>((set, get) => ({
     fetchDrones: async () => {
         set({ isLoading: true });
         try {
-            const { data } = await api.get<Drone[]>('/drones');
-            set({ drones: data, isLoading: false });
+            // Backend wraps the list in `{ items, total }`; preserve support for
+            // a bare array in case a future endpoint returns one.
+            const { data } = await api.get<{ items: Drone[] } | Drone[]>('/drones');
+            const drones = Array.isArray(data) ? data : (data.items ?? []);
+            set({ drones, isLoading: false });
         } catch { set({ isLoading: false }); }
     },
 

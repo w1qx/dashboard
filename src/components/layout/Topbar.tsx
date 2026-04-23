@@ -122,7 +122,7 @@ export default function Topbar() {
 
                     {/* Logout */}
                     <button
-                        onClick={logout}
+                        onClick={() => { void logout(); }}
                         className="p-2 rounded-xl text-slate-400 hover:text-red-500 hover:bg-red-50/60 transition-all"
                         title={t('topbar.logout')}
                     >
@@ -210,7 +210,7 @@ export default function Topbar() {
                                 {t('topbar.language')}
                             </button>
                             <button
-                                onClick={() => { logout(); setMobileOpen(false); }}
+                                onClick={() => { void logout(); setMobileOpen(false); }}
                                 className="w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-[13px] font-bold text-red-500 hover:bg-red-50 transition-all"
                             >
                                 <LogOut className="w-4 h-4 shrink-0" strokeWidth={2} />

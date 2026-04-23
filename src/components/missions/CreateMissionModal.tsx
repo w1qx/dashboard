@@ -25,9 +25,10 @@ export default function CreateMissionModal({ onClose, onSuccess }: { onClose: ()
     const [creating, setCreating] = useState(false);
 
     useEffect(() => {
-        api.get('/drones').then(res => {
-            setDrones(res.data);
-            if (res.data.length > 0) setSelectedDrone(res.data[0].id);
+        api.get<{ items: { id: string; name: string }[] } | { id: string; name: string }[]>('/drones').then(res => {
+            const list = Array.isArray(res.data) ? res.data : (res.data.items ?? []);
+            setDrones(list);
+            if (list.length > 0) setSelectedDrone(list[0].id);
         });
     }, []);
 
@@ -37,15 +38,25 @@ export default function CreateMissionModal({ onClose, onSuccess }: { onClose: ()
         try {
             const geojson = {
                 type: 'LineString',
-                coordinates: waypoints.map(wp => [wp[1], wp[0]])
+                coordinates: waypoints.map(wp => [wp[1], wp[0]]),
             };
-            await api.post('/missions', {
+            // If a scheduled start is set, create the mission in `pending` status.
+            // Otherwise use /start so the mission is immediately active — matches
+            // the old "operator hits create → drone goes live" UX.
+            const commonBody = {
                 drone_id: selectedDrone,
-                scheduled_start_time: scheduledStartTime ? new Date(scheduledStartTime).toISOString() : null,
-                end_condition: endCondition,
                 notes,
-                area_geojson: JSON.stringify(geojson)
-            });
+                area_geojson: JSON.stringify(geojson),
+                end_condition: endCondition,
+            };
+            if (scheduledStartTime) {
+                await api.post('/missions', {
+                    ...commonBody,
+                    scheduled_start_time: new Date(scheduledStartTime).toISOString(),
+                });
+            } else {
+                await api.post('/missions/start', commonBody);
+            }
             onSuccess();
         } catch (err) {
             console.error(err);
