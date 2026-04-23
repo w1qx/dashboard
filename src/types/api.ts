@@ -1,10 +1,9 @@
-/* ── TypeScript interfaces matching backend Pydantic schemas ── */
+/* ── TypeScript interfaces for the Uqab Node backend ── */
 
-// Auth
-export interface LoginRequest { username: string; password: string; }
-export interface TokenResponse { access_token: string; refresh_token: string; token_type: string; expires_in: number; }
+// Auth — better-auth Email OTP. The full `User` shape is synthesised from
+// better-auth's native fields in authStore; kept here so existing UI code
+// that reads e.g. `user.role` keeps compiling unchanged.
 export interface User { id: string; username: string; email: string; role: 'admin' | 'operator'; is_active: boolean; created_at: string; }
-export interface UserCreate { username: string; email: string; password: string; role: 'admin' | 'operator'; }
 
 // Drones
 export interface Drone {
@@ -41,18 +40,24 @@ export interface AlertWSPayload {
 // Missions
 export interface Mission {
     id: string; drone_id: string; operator_id: string;
-    status: 'active' | 'completed' | 'aborted';
-    started_at: string; ended_at?: string;
-    area_geojson?: GeoJSON.FeatureCollection; notes?: string;
+    status: 'pending' | 'active' | 'completed' | 'aborted';
+    name?: string;
+    scheduled_start_time?: string | null;
+    started_at?: string | null; ended_at?: string | null;
+    end_condition?: string | null;
+    area_geojson?: string | null; notes?: string | null;
     created_at: string;
 }
 export interface MissionReport {
     mission_id: string; drone_id: string; operator_id: string;
-    status: string; started_at: string; ended_at?: string;
-    duration_seconds?: number; area_geojson?: unknown;
+    status: string;
+    started_at?: string | null; ended_at?: string | null;
+    scheduled_start_time?: string | null; end_condition?: string | null;
+    duration_seconds?: number | null; area_geojson?: unknown;
     total_detections: number; events_by_severity: Record<string, number>;
-    battery_start?: number; battery_end?: number; battery_usage?: number;
+    battery_start?: number | null; battery_end?: number | null; battery_usage?: number | null;
     telemetry_count: number;
+    key_frames?: string[];
 }
 
 // Stats

@@ -1,4 +1,9 @@
-import { useAuthStore } from '@/store/authStore';
+// WebSocket client for `/ws/alerts`.
+//
+// Auth piggybacks on the better-auth session cookie — the browser sends
+// it automatically on the upgrade request (same origin via Vite/nginx
+// proxy), so no `?token=` query param is needed.
+
 import { useAlertStore } from '@/store/alertStore';
 import type { AlertWSPayload } from '@/types/api';
 
@@ -14,13 +19,11 @@ class AlertWebSocket {
     onStatusChange?: (s: WSStatus) => void;
 
     connect(droneId?: string) {
-        const token = useAuthStore.getState().token;
-        if (!token) return;
-
-        const base = `${location.protocol === 'https:' ? 'wss:' : 'ws:'}//${location.host}/ws/alerts`;
-        const params = new URLSearchParams({ token });
+        const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const params = new URLSearchParams();
         if (droneId) params.set('drone_id', droneId);
-        this.url = `${base}?${params}`;
+        const qs = params.toString();
+        this.url = `${proto}//${location.host}/ws/alerts${qs ? `?${qs}` : ''}`;
 
         this.setStatus('connecting');
         this.ws = new WebSocket(this.url);
@@ -30,12 +33,14 @@ class AlertWebSocket {
         this.ws.onmessage = (e) => {
             if (e.data === 'pong') return;
             try {
-                const payload: AlertWSPayload = JSON.parse(e.data);
-                useAlertStore.getState().addLiveAlert(payload);
+                const parsed = JSON.parse(e.data);
+                // Backend first emits `{ type: 'hello', drone_id }` on upgrade.
+                if (parsed?.type === 'hello') return;
+                useAlertStore.getState().addLiveAlert(parsed as AlertWSPayload);
             } catch { /* ignore non-JSON */ }
         };
 
-        this.ws.onclose = () => { this.setStatus('disconnected'); this.scheduleReconnect(); };
+        this.ws.onclose = () => { this.setStatus('disconnected'); this.scheduleReconnect(droneId); };
         this.ws.onerror = () => { this.ws?.close(); };
     }
 
@@ -58,11 +63,11 @@ class AlertWebSocket {
         this.timer = setTimeout(ping, 25000);
     }
 
-    private scheduleReconnect() {
+    private scheduleReconnect(droneId?: string) {
         if (this.retries >= this.maxRetries) return;
         const delay = Math.min(1000 * 2 ** this.retries, 30000);
         this.retries++;
-        this.timer = setTimeout(() => this.connect(), delay);
+        this.timer = setTimeout(() => this.connect(droneId), delay);
     }
 }
 

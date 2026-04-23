@@ -93,7 +93,7 @@ export default function MissionsPage() {
                                 <td className="px-4 py-3.5">
                                     <div className="flex items-center gap-1.5 text-[11px] text-slate-500">
                                         <Clock className="w-3 h-3" strokeWidth={1.5} />
-                                        {formatDateTime(m.started_at)}
+                                        {m.started_at ? formatDateTime(m.started_at) : '—'}
                                     </div>
                                 </td>
                                 <td className="px-4 py-3.5 text-[12px]">
