@@ -59,8 +59,9 @@ export default function LiveMonitorPage() {
     // Video WebSocket — connect to backend, not dev server
     useEffect(() => {
         if (!selectedDrone || !token) return;
-        setVideoFrame(null);
-        const wsUrl = `ws://localhost:8001/ws/video?role=viewer&drone_id=${selectedDrone}&token=${token}`;
+        const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const host = window.location.host;
+        const wsUrl = `${protocol}//${host}/ws/video?role=viewer&drone_id=${selectedDrone}&token=${token}`;
         const ws = new WebSocket(wsUrl);
         ws.onmessage = (e) => { if (e.data !== 'pong') setVideoFrame(e.data); };
         const ping = setInterval(() => { if (ws.readyState === WebSocket.OPEN) ws.send('ping'); }, 10000);
